@@ -23,3 +23,35 @@ jobs:
         run: mypy --strict --explicit-package-bases .
       # Tests that need the room image skip themselves when it is absent.
       - run: pytest -q
+
+  install:
+    # What a new user does, on a clean Linux machine.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Allow a login service without a login
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - name: Install as a new user would
+        run: make setup
+      - run: make status
+      - name: Rehearse a delete and check the file survives
+        run: |
+          mkdir demo && cd demo && echo notes > a.txt
+          curl -sf localhost:8800/judge -H 'content-type: application/json' \
+            -d '{"tool": "Bash", "input": {"command": "rm a.txt"},
+                 "cwd": "'"$PWD"'"}'
+          grep -h file_delete ~/.detonator/traces/*/_no-session.jsonl
+          test -f a.txt
+      - name: Run every test, the room's included
+        run: |
+          .venv/bin/pip install -q -r requirements-dev.txt
+          .venv/bin/python -m pytest -q -rs
+      - run: make uninstall
+      - name: Show the server's log
+        if: failure()
+        run: cat ~/.detonator/server.log || true
