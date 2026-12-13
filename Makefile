@@ -18,7 +18,11 @@ PORT       ?= 8800
 DATA       ?= $(HOME)/.detonator
 ROOM       ?= network-detonator-room
 AUTOSTART  ?= 1
-TOKEN      ?=
+# only from the command line: a TOKEN in your shell is something else
+ifneq ($(origin TOKEN),command line)
+override TOKEN :=
+endif
+export TOKEN
 
 URL       := http://127.0.0.1:$(PORT)
 # changes whenever anything in the room image's sources changes
@@ -71,14 +75,18 @@ room:
 	else docker build -t $(ROOM) --label $(MARK)=$(ROOM_SOURCE) \
 	  deto_server/py/room/image; fi
 
+# the hook keeps the token it sends; the server reads its own copy at start
 client:
-	@$(CLAUDE) install --url $(URL) $(if $(TOKEN),--token $(TOKEN),)
+	@if [ -n "$$TOKEN" ]; then mkdir -p "$(DATA)" \
+	  && (umask 077; printf '%s\n' "$$TOKEN" >"$(DATA)/token") \
+	  && chmod 600 "$(DATA)/token"; fi
+	@$(CLAUDE) install --url $(URL) $${TOKEN:+--token "$$TOKEN"}
 
 service:
 	@if [ "$(AUTOSTART)" = "1" ] && $(AUTO) print >/dev/null 2>&1; then \
 	  $(AUTO) install && echo "Login service: installed (starts at every login)"; \
 	fi
-	@$(MAKE) --no-print-directory start
+	@$(MAKE) --no-print-directory restart
 
 wait:
 	@for i in $$(seq 1 40); do \

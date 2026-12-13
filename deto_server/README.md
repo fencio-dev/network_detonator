@@ -105,7 +105,8 @@ yourself: `make stop`, then `DETONATOR_...=... deto_server/run.sh`.
 - `DETONATOR_CONNECTORS` / `_FILE`: Connector setup (JSON) (Default: none)
 - `DETONATOR_FACT_AGENT_URL` / `_TOKEN`: The client's fact agent (Default:
   none)
-- `DETONATOR_TOKEN`: Bearer token callers must send (Default: none)
+- `DETONATOR_TOKEN`: Bearer token callers must send (Default: the one saved
+  by `make setup TOKEN=...` in `<data dir>/token`, else none)
 - `DETONATOR_WORKSPACES`: For a server that is not on the agent's machine:
   `suffix=path;suffix=path`, server-side copies to rehearse in
   (Default: none)

@@ -339,7 +339,9 @@ project may be rehearsed without its files while the copy is being made.
   copied into the Docker volume like the rest of your source.
 - A secret typed into a command is stored in the trace.
 - The server listens on 127.0.0.1 with **no token by default**. On a shared
-  machine, run it with `DETONATOR_TOKEN` set.
+  machine, install with `make setup TOKEN=<a long random string>`. To remove
+  it, delete `~/.detonator/token` and the `token` line in
+  `~/.detonator/config.json`, then `make restart`.
 
 Read [SECURITY.md](SECURITY.md) for the assumptions and how to report a
 problem.
