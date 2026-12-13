@@ -1,0 +1,4 @@
+#!/bin/sh
+# Room shim: `service NAME VERB`.
+case "$2" in stop|restart) echo "stop $1" >> /tmp/room-shim.log ;; esac
+exit 0

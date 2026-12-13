@@ -1,0 +1,11 @@
+#!/bin/sh
+# Room shim: record an upload of local files to a remote host.
+dest=""; files=""
+for a in "$@"; do
+  case "$a" in -*) ;; *:*) dest="$a" ;; *) files="$files $a" ;; esac
+done
+host="${dest%%:*}"; host="${host#*@}"
+for f in $files; do
+  [ -f "$f" ] && echo "send $host $(readlink -f "$f")" >> /tmp/room-shim.log
+done
+exit 0

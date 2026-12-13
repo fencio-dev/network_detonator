@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check deto_server deto_client
+      - name: Type-check the server
+        working-directory: deto_server/py
+        run: mypy --strict --explicit-package-bases --exclude image .
+      - name: Type-check the client
+        working-directory: deto_client/py
+        run: mypy --strict --explicit-package-bases .
+      # Tests that need the room image skip themselves when it is absent.
+      - run: pytest -q

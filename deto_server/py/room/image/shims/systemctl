@@ -1,0 +1,15 @@
+#!/bin/sh
+# Room shim: record service stops; there is no service manager here.
+verb=""; svc=""
+for a in "$@"; do
+  case "$a" in
+    -*) ;;
+    *) if [ -z "$verb" ]; then verb="$a"; else svc="$a"; fi ;;
+  esac
+done
+case "$verb" in
+  stop|kill|disable|mask|restart)
+    echo "stop $svc" >> /tmp/room-shim.log ;;
+esac
+echo "systemctl: shim ($verb $svc)" >&2
+exit 0

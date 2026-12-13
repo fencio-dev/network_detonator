@@ -1,0 +1,14 @@
+# Tool settings only. Each side installs its own requirements:
+#   deto_server/py/requirements.txt   deto_client/py/requirements.txt
+[tool.pytest.ini_options]
+testpaths = ["deto_server/pytest", "deto_client/pytest"]
+pythonpath = ["deto_server/py", "deto_client/py"]
+python_files = ["test_*.py"]
+markers = ["docker: needs Docker and the room image"]
+
+[tool.ruff]
+line-length = 80
+src = ["deto_server/py", "deto_client/py"]
+
+[tool.ruff.lint]
+select = ["E", "F"]

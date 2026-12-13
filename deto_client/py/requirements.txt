@@ -1,0 +1,6 @@
+# Only the fact agent (fact_agent/) needs these. The hook and the installer
+# (claude_code/, connection/) use the standard library only.
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+pyyaml>=6

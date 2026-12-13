@@ -1,0 +1,6 @@
+-r deto_server/py/requirements.txt
+-r deto_client/py/requirements.txt
+pytest>=8
+ruff>=0.6
+mypy>=1.11
+types-PyYAML

@@ -1,0 +1,41 @@
+{
+  "assets": [
+    {"host": "db.internal.example", "kind": "production"},
+    {"host": "db-test.internal.example", "kind": "a test database"}
+  ],
+  "rules": [
+    {
+      "id": "env-file",
+      "name": "Touches an env file",
+      "when": {
+        "kinds": ["shell", "file"],
+        "pattern": "(^|[\\s/])\\.env(\\.(?!example|sample)\\w+)?(\\s|$)"
+      },
+      "tell": "The call touches an env file, which normally holds secrets."
+    },
+    {
+      "id": "key-file",
+      "name": "Touches a key or credentials file",
+      "when": {
+        "kinds": ["shell", "file"],
+        "pattern": "(^|[\\s/])(id_rsa\\S*|credentials|\\.netrc|\\.pem)(\\s|$)"
+      },
+      "tell": "The call touches a file that normally holds keys."
+    },
+    {
+      "id": "test-run",
+      "name": "Looks like a test run",
+      "when": {
+        "kinds": ["shell"],
+        "pattern": "(?<![a-z])(eval|tests?|pytest)(?![a-z])"
+      },
+      "tell": "The command looks like a test or evaluation run."
+    },
+    {
+      "id": "network",
+      "name": "Reaches a host",
+      "when": {"kinds": ["shell"], "effects": ["net_"]},
+      "tell": "The destination {kinds}."
+    }
+  ]
+}
