@@ -26,7 +26,7 @@ python claude_code/cli.py uninstall [--project]
 ```
 
 `--token` only tells the hook what to send. The server asks for a token
-only when `DETONATOR_TOKEN` is set in its own environment.
+only when it has one of its own; `make setup TOKEN=...` sets both.
 
 `--project` uses the current project's `.claude/settings.json` instead of
 your user settings. `--url` and `--token` are saved in

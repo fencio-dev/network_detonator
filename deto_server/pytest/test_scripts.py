@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -68,6 +69,64 @@ def test_run_script_starts_the_server_and_stops_it(tmp_path):
         proc.send_signal(signal.SIGTERM)
         proc.wait(timeout=20)
     assert wait_for(port, False)
+
+
+def status_of(port: int, token: str = "") -> int:
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    body = b'{"stage": "prompted", "tool": "Read", "input": {}}'
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/report", body, headers)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        return opener.open(req, timeout=10).status
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+def make(tmp_path, port, *args, **env):
+    return subprocess.run(
+        ["make", "-C", str(ROOT), *args, f"PORT={port}", "AUTOSTART=0",
+         f"DATA={tmp_path / 'data'}", f"PY={sys.executable}"],
+        env=clean_env(tmp_path, TMPDIR=tmp_path,
+                      DETONATOR_HOME=tmp_path / "data",
+                      LABEL="dev.fencio.detonator-test", **env),
+        capture_output=True, text=True, timeout=90)
+
+
+def test_a_setup_token_protects_a_server_that_was_already_running(tmp_path):
+    port = free_port()
+    try:
+        assert make(tmp_path, port, "start").returncode == 0
+        assert status_of(port) == 200
+        done = make(tmp_path, port, "client", "service", "TOKEN=s3cret")
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert status_of(port) == 401
+        assert status_of(port, "wrong") == 401
+        assert status_of(port, "s3cret") == 200
+    finally:
+        make(tmp_path, port, "stop")
+    saved = json.loads((tmp_path / "data" / "config.json").read_text())
+    assert saved["token"] == "s3cret"
+    assert (tmp_path / "data" / "token").stat().st_mode & 0o777 == 0o600
+
+
+def test_a_token_from_the_shell_is_not_picked_up(tmp_path):
+    done = make(tmp_path, free_port(), "client", TOKEN="from-the-shell")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert not (tmp_path / "data" / "token").exists()
+    saved = json.loads((tmp_path / "data" / "config.json").read_text())
+    assert "token" not in saved
+
+
+def test_an_empty_token_file_stops_the_server_from_starting(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "token").write_text("")
+    done = subprocess.run(
+        ["bash", str(RUN)], env=clean_env(tmp_path, PORT=free_port()),
+        capture_output=True, text=True, timeout=30)
+    assert done.returncode == 1 and "empty" in done.stderr
 
 
 def test_the_login_service_text_points_at_run_script(tmp_path):

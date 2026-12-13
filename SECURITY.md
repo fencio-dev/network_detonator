@@ -37,12 +37,12 @@ public issue.
   not remove anything.
 - **The API has no authentication by default.** It listens on 127.0.0.1
   only. Any local process can call it, including to have a folder copied and
-  a command rehearsed. On a shared machine, set `DETONATOR_TOKEN`.
+  a command rehearsed. On a shared machine, use `make setup TOKEN=...`.
 - **The identity tag is hook-attested.** A held call is tagged as
   approved by the user when the agent reported a permission prompt and then
   the call running. An agent with shell access on the same machine could in
-  principle post those reports itself. Set `DETONATOR_TOKEN` on the server,
-  and treat the tag as evidence, not proof.
+  principle post those reports itself, and a token does not stop an agent
+  that can read your files. Treat the tag as evidence, not proof.
 - **Failing open is deliberate.** If the server cannot be reached, calls go
   ahead and are recorded locally; anyone who can stop the server can let
   calls through unjudged. The record shows the gap.
