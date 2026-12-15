@@ -166,6 +166,7 @@ class Detonator:
             request.project)
         return Verdict(
             decision=decision, reason=reason, call=call, external=answers,
+            context=evidence.context, effects=evidence.rehearsal.effects,
             notices=self.results.notices.take(request.session))
 
     def report(self, report: Report) -> ReportAck:
