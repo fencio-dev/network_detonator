@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from actions.models import ToolInput
-from connectors.models import ConnectorAnswer
+from connectors.models import ConnectorAnswer, SeenEffect
 from room.models import Profile
 
 
@@ -51,11 +51,16 @@ class Verdict(BaseModel):
         external: What each consulted connector said.
         notices: Warnings about earlier web results, to show the person and
             give the model.
+        context: Facts found out about the call, as plain sentences,
+            including what could not be found out.
+        effects: What the rehearsal showed the command doing.
     """
 
     decision: Literal["ALLOW", "HOLD"]
     reason: str
     call: str
+    context: list[str] = Field(default_factory=list)
+    effects: list[SeenEffect] = Field(default_factory=list)
     external: list[ConnectorAnswer] = Field(default_factory=list)
     notices: list[str] = Field(default_factory=list)
 

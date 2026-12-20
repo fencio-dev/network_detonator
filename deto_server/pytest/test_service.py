@@ -23,6 +23,7 @@ def test_judging_and_reporting_are_written_to_the_session_file(client,
             "tool_use": "t1"}
     verdict = client.post("/judge", json=body).json()
     assert verdict["decision"] == "ALLOW" and verdict["call"]
+    assert verdict["context"] and verdict["effects"] == []
     ack = client.post("/report", json={
         "stage": "executed", "tool": "Read", "tool_use": "t1",
         "input": body["input"], "session": "sess-1"}).json()
