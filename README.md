@@ -250,6 +250,15 @@ does not run.
   or `hold`.
 - A `DENY` answer is read as `HOLD`.
 
+### Drop-in decision service (Fencio Zeus-4B)
+
+If you want a ready-made open-weight AI decision service instead of writing
+your own, [fencio-dev/zeus](https://github.com/fencio-dev/zeus) ships a
+`detonator.evidence/v1` adapter backed by
+[fencio-labs/zeus-4b](https://huggingface.co/fencio-labs/zeus-4b)
+(Apache-2.0): see
+[examples/network_detonator_decider.py](https://github.com/fencio-dev/zeus/blob/main/examples/network_detonator_decider.py).
+
 ### Context rules
 
 `DETONATOR_RULES` names a JSON file of facts about your world, such as which
