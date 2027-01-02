@@ -146,9 +146,14 @@ class Detonator:
         gathered = time.monotonic()
         evidence = self.evidence(call, request, action, found, lines,
                                  history)
-        answers = self.consult(evidence)
-        asked = time.monotonic()
-        decision, reason = decide(answers)
+        if request.observe_only:
+            answers = []
+            asked = time.monotonic()
+            decision, reason = "ALLOW", "observe only"
+        else:
+            answers = self.consult(evidence)
+            asked = time.monotonic()
+            decision, reason = decide(answers)
         if decision == "ALLOW":
             self._history.remember(request.session, self.line_of(action))
         self.ledger.judged(
@@ -273,7 +278,7 @@ class Detonator:
                 ran=reh.ran, rehearsed=reh.rehearsed, exit=reh.exit,
                 duration_ms=reh.ms, stderr_tail=reh.stderr,
                 effects=[SeenEffect(kind=e.kind, target=e.target,
-                                    local_data=e.local_data)
+                                    local_data=e.local_data, http=e.http)
                          for e in reh.effects]),
             history=history, context=lines)
 

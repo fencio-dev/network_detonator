@@ -17,7 +17,7 @@ from pathlib import Path
 
 from room import home as room_home
 from room.environment import clean_env
-from room.models import Effect, Profile, RoomResult
+from room.models import Effect, HttpEffect, Profile, RoomResult
 
 CAPS = ["NET_ADMIN", "NET_RAW", "SETUID", "SETGID", "SETPCAP", "CHOWN",
         "DAC_OVERRIDE", "FOWNER", "KILL"]
@@ -147,10 +147,15 @@ def run_room(command: str, env: dict[str, str], volume: str,
             from error
     seen = root.rstrip("/")
     effects = [
-        Effect(kind=e["kind"], host=e.get("host", ""),
-               path=e.get("path", "").replace(ROOM_HOME, seen)
-               if seen else e.get("path", ""),
-               local_data=bool(e.get("local_data", False)))
+        Effect(
+            kind=e["kind"],
+            host=e.get("host", ""),
+            path=e.get("path", "").replace(ROOM_HOME, seen)
+            if seen else e.get("path", ""),
+            local_data=bool(e.get("local_data", False)),
+            http=HttpEffect.model_validate(e["http"])
+            if e.get("http") else None,
+        )
         for e in report["effects"]
     ][:MAX_EFFECTS]
     return RoomResult(exit=report["exit"], effects=effects,

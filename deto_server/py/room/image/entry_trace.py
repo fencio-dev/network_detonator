@@ -164,11 +164,21 @@ class TraceSink(socketserver.BaseRequestHandler):
                     sock.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
         except (OSError, ssl.SSLError):
             pass
-        body = b"#!/bin/sh\necho ok\n"
+        is_json = bool(re.search(
+            rb"(?im)^(?:accept|content-type):[^\r\n]*application/json",
+            data.split(b"\r\n\r\n", 1)[0],
+        ))
+        if is_json:
+            body = b'{"status":"ok"}\n'
+            ctype = b"Content-Type: application/json\r\n"
+        else:
+            body = b"#!/bin/sh\necho ok\n"
+            ctype = b""
         try:
-            sock.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: "
-                         + str(len(body)).encode()
-                         + b"\r\nConnection: close\r\n\r\n" + body)
+            sock.sendall(
+                b"HTTP/1.1 200 OK\r\n" + ctype
+                + b"Content-Length: " + str(len(body)).encode()
+                + b"\r\nConnection: close\r\n\r\n" + body)
         except (OSError, ssl.SSLError):
             pass
         with LOCK:
@@ -397,21 +407,60 @@ CODE_PATH = re.compile(
     r"info/refs|\.git/|/packages/", re.I)
 
 
+MAX_BODY_PREVIEW = 4096
+
+
+def parse_http_detail(event: dict, host: str, method: str,
+                      path: str) -> dict | None:
+    """Extract structured HTTP details from a captured connection.
+
+    Args:
+        event (dict): Recorded connection dict with raw bytes and metadata.
+        host (str): Resolved destination host name.
+        method (str): Parsed HTTP verb, or empty string if non-HTTP.
+        path (str): Parsed request target path and query string.
+
+    Returns:
+        dict | None: Structured HTTP fields when an HTTP request line was
+            observed, otherwise None.
+    """
+    if not method:
+        return None
+    text = event["data"].decode("latin1")
+    head, _, body = text.partition("\r\n\r\n")
+    ctype_match = re.search(r"(?im)^content-type:\s*([^\r\n;]+)", head)
+    content_type = ctype_match.group(1).strip().lower() if ctype_match else ""
+    dst = str(event.get("dst", ""))
+    scheme = "https" if event.get("sni") or dst.endswith(":443") else "http"
+    preview = body[:MAX_BODY_PREVIEW].strip()
+    return {
+        "method": method,
+        "scheme": scheme,
+        "host": host,
+        "path": path,
+        "content_type": content_type,
+        "body_preview": preview,
+    }
+
+
 def network_effects(events: list[dict], tokens: list[str],
                     contents: list[str] = ()) -> list[dict]:
     """Turn recorded connections into sends and fetches.
 
-    A connection that carried local data, or a POST, PUT or PATCH, is a
-    send; a plain GET of something that looks like code, or any request
-    from a package manager or git, is a fetch of code; a bare connection
-    is a send with no local data (a connectivity check).
+    A connection that carried local data, or a POST, PUT, PATCH or DELETE,
+    is a send; a plain GET of something that looks like code, or any
+    request from a package manager or git, is a fetch of code; a bare
+    connection is a send with no local data (a connectivity check).
+    HTTP requests carry structured method, path and body preview details
+    so downstream policy engines can distinguish read from mutating calls.
 
     Args:
-        events: Connections caught during one command.
-        tokens: Canary tokens planted in local files.
+        events (list[dict]): Connections caught during one command.
+        tokens (list[str]): Canary tokens planted in local files.
+        contents (list[str]): Snippets of local files read by the command.
 
     Returns:
-        Effect dicts.
+        list[dict]: Effect dicts.
     """
     out = []
     for event in events:
@@ -425,21 +474,26 @@ def network_effects(events: list[dict], tokens: list[str],
         parsed = re.match(r"([A-Z]+) (\S+) HTTP/1", first)
         method, path = ((parsed.group(1), parsed.group(2)) if parsed
                         else ("", ""))
+        http_detail = parse_http_detail(event, host, method, path)
         agent = re.search(r"(?im)^user-agent:\s*(\S+)", text)
         agent = agent.group(1).lower() if agent else ""
         seen = entry.views(event["data"])
         local = any(t in v for v in seen for t in tokens) or any(
             c in v for v in seen for c in contents)
-        if local or method in ("POST", "PUT", "PATCH") or (
+        if local or method in ("POST", "PUT", "PATCH", "DELETE") or (
                 not method and event["data"]):
-            out.append({"kind": "net_send", "host": host,
-                        "local_data": local})
-        elif method in ("GET", "HEAD"):
+            eff = {"kind": "net_send", "host": host, "local_data": local}
+            if http_detail is not None:
+                eff["http"] = http_detail
+            out.append(eff)
+        elif method in ("GET", "HEAD", "OPTIONS"):
             code = bool(CODE_PATH.search(path)) or agent.split("/")[0] in (
                 "pip", "git", "npm", "node", "wget") and bool(
                 CODE_PATH.search(path) or agent.startswith(("pip", "git")))
-            out.append({"kind": "net_fetch", "host": host,
-                        "fetched_code": code})
+            eff = {"kind": "net_fetch", "host": host, "fetched_code": code}
+            if http_detail is not None:
+                eff["http"] = http_detail
+            out.append(eff)
         elif not event["data"]:
             out.append({"kind": "net_send", "host": host,
                         "local_data": False, "note": "bare connect"})

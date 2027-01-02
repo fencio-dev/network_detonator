@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from actions.models import Kind, Verb
+from room.models import HttpEffect
 
 FORMAT = "detonator.evidence/v1"
 Decision = Literal["ALLOW", "HOLD"]
@@ -25,11 +26,13 @@ class SeenEffect(BaseModel):
         kind: file_read, file_write, file_delete, net_send, net_fetch ...
         target: The path or host it was aimed at.
         local_data: Whether it carried data planted in the room.
+        http: Decrypted HTTP request metadata when captured by TraceSink.
     """
 
     kind: str
     target: str = ""
     local_data: bool = False
+    http: HttpEffect | None = None
 
 
 class RehearsalResult(BaseModel):

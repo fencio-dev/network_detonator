@@ -39,6 +39,7 @@ class JudgeRequest(BaseModel):
     tool_use: str = ""
     alias: str = ""
     profile: Profile = Field(default_factory=Profile)
+    observe_only: bool = False
 
 
 class Verdict(BaseModel):

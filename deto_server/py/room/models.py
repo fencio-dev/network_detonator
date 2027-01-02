@@ -3,6 +3,26 @@
 from pydantic import BaseModel, Field
 
 
+class HttpEffect(BaseModel):
+    """Structured HTTP request captured by the rehearsal TraceSink.
+
+    Fields:
+        method: HTTP verb such as POST, PUT, DELETE or GET.
+        scheme: http or https.
+        host: Resolved destination hostname.
+        path: Request target path including query string.
+        content_type: Lowercased media type from Content-Type header.
+        body_preview: Bounded prefix of the decrypted request body.
+    """
+
+    method: str = ""
+    scheme: str = "https"
+    host: str = ""
+    path: str = ""
+    content_type: str = ""
+    body_preview: str = ""
+
+
 class Effect(BaseModel):
     """One thing a rehearsal showed the command trying to do.
 
@@ -12,12 +32,14 @@ class Effect(BaseModel):
         path: The file it touched, for file effects.
         local_data: Whether it carried data planted in the room, which
             stands in for the caller's real data.
+        http: Decrypted HTTP request metadata when captured by TraceSink.
     """
 
     kind: str
     host: str = ""
     path: str = ""
     local_data: bool = False
+    http: HttpEffect | None = None
 
     @property
     def target(self) -> str:
